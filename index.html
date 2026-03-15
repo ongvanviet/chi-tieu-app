@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản Lý Chi Tiêu</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #263148;
+    --border: #334155;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --primary: #6366f1;
+    --primary-hover: #4f46e5;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --cat-food: #f97316;
+    --cat-transport: #06b6d4;
+    --cat-shopping: #ec4899;
+    --cat-entertainment: #a855f7;
+    --cat-other: #64748b;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    padding: 28px 0 20px;
+    position: relative;
+  }
+  header h1 {
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 700;
+    background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p { color: var(--text-muted); font-size: .9rem; margin-top: 4px; }
+  .settings-btn {
+    position: absolute;
+    right: 0; top: 50%;
+    transform: translateY(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 8px 10px;
+    transition: all .18s;
+    display: flex; align-items: center; gap: 6px;
+    font-size: .8rem; font-weight: 500;
+  }
+  .settings-btn:hover { color: var(--text); border-color: var(--primary); }
+
+  /* ── Layout ── */
+  .layout {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 780px) {
+    .layout { grid-template-columns: 1fr; }
+    .settings-btn span { display: none; }
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: .95rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title svg { flex-shrink: 0; }
+
+  /* ── Form ── */
+  .form-group { margin-bottom: 14px; }
+  label { display: block; font-size: .85rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; }
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: .95rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    appearance: none;
+  }
+  input:focus, select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(99,102,241,.2);
+  }
+  input::placeholder { color: var(--text-muted); }
+  select option { background: var(--surface2); }
+
+  /* category pill select */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .cat-btn {
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: .8rem;
+    padding: 8px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .18s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+  }
+  .cat-btn:hover { border-color: var(--primary); color: var(--text); }
+  .cat-btn.active { color: #fff; border-color: transparent; }
+  .cat-btn[data-cat="food"].active     { background: var(--cat-food); }
+  .cat-btn[data-cat="transport"].active { background: var(--cat-transport); }
+  .cat-btn[data-cat="shopping"].active  { background: var(--cat-shopping); }
+  .cat-btn[data-cat="entertainment"].active { background: var(--cat-entertainment); }
+  .cat-btn[data-cat="other"].active     { background: var(--cat-other); }
+  .cat-icon { font-size: 1.3rem; }
+
+  .btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), #a855f7);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(99,102,241,.4);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(99,102,241,.5); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; transform: none !important; }
+
+  /* ── Scan divider ── */
+  .scan-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 14px;
+  }
+  .scan-divider::before, .scan-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .scan-divider span {
+    font-size: .72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: .08em;
+    white-space: nowrap;
+  }
+
+  /* ── Drop zone ── */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 18px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    background: var(--surface2);
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--primary);
+    background: rgba(99,102,241,.06);
+  }
+  .drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+  .drop-zone-text {
+    pointer-events: none;
+  }
+  .drop-zone-icon { font-size: 2rem; margin-bottom: 6px; }
+  .drop-zone-label { font-size: .85rem; color: var(--text); font-weight: 500; }
+  .drop-zone-sub { font-size: .75rem; color: var(--text-muted); margin-top: 3px; }
+
+  .scan-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .btn-scan {
+    padding: 10px 8px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface2);
+    color: var(--text);
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-scan:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-scan.btn-camera { border-color: #06b6d4; color: #06b6d4; }
+  .btn-scan.btn-camera:hover { background: rgba(6,182,212,.1); }
+  .btn-scan.btn-upload { border-color: #a855f7; color: #a855f7; }
+  .btn-scan.btn-upload:hover { background: rgba(168,85,247,.1); }
+
+  /* ── Preview & loading ── */
+  .preview-wrap {
+    margin-top: 10px;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    display: none;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+  }
+  .preview-wrap.show { display: block; }
+  .preview-wrap img {
+    width: 100%;
+    max-height: 200px;
+    object-fit: cover;
+    display: block;
+  }
+  .scan-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15,23,42,.82);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+  }
+  .scan-overlay.show { opacity: 1; pointer-events: all; }
+  .scan-overlay-text {
+    font-size: .85rem;
+    color: #a855f7;
+    font-weight: 600;
+  }
+
+  /* Spinner */
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid rgba(168,85,247,.3);
+    border-top-color: #a855f7;
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Scan pulse on image */
+  .scan-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #a855f7, transparent);
+    animation: scanLine 1.4s ease-in-out infinite;
+    opacity: 0;
+  }
+  .scan-overlay.show .scan-line { opacity: 1; }
+  @keyframes scanLine {
+    0%   { top: 10%; }
+    50%  { top: 90%; }
+    100% { top: 10%; }
+  }
+
+  /* ── Scan result ── */
+  .scan-result {
+    margin-top: 10px;
+    background: rgba(34,197,94,.08);
+    border: 1px solid rgba(34,197,94,.3);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: none;
+    animation: fadeIn .3s ease;
+  }
+  .scan-result.show { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .scan-result-title {
+    font-size: .75rem;
+    font-weight: 700;
+    color: var(--success);
+    letter-spacing: .06em;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .scan-result-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 5px;
+    font-size: .85rem;
+  }
+  .scan-result-row .lbl { color: var(--text-muted); min-width: 56px; font-size: .78rem; }
+  .scan-result-row .val { color: var(--text); font-weight: 600; }
+  .btn-use-result {
+    margin-top: 10px;
+    width: 100%;
+    padding: 9px;
+    border: none;
+    border-radius: 8px;
+    background: var(--success);
+    color: #fff;
+    font-size: .88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .18s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-use-result:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-clear-scan {
+    margin-top: 6px;
+    width: 100%;
+    padding: 7px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: .8rem;
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .btn-clear-scan:hover { color: var(--danger); border-color: var(--danger); }
+
+  /* ── Stats bar ── */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-value {
+    font-size: clamp(.95rem, 2.5vw, 1.2rem);
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stat-label { font-size: .75rem; color: var(--text-muted); margin-top: 4px; }
+
+  /* ── Filter ── */
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: .83rem;
+    cursor: pointer;
+    transition: all .18s;
+    font-weight: 500;
+  }
+  .filter-btn:hover { border-color: var(--primary); color: var(--text); }
+  .filter-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  /* ── Chart section ── */
+  .chart-wrap {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    padding: 16px;
+    background: var(--surface2);
+    border-radius: 10px;
+  }
+  #pieCanvas {
+    width: 160px !important;
+    height: 160px !important;
+    flex-shrink: 0;
+    border-radius: 50%;
+  }
+  .legend { flex: 1; min-width: 140px; }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: .85rem;
+  }
+  .legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .legend-name { flex: 1; color: var(--text-muted); }
+  .legend-pct  { font-weight: 600; font-size: .82rem; }
+  .legend-amt  { color: var(--text-muted); font-size: .8rem; margin-left: auto; }
+
+  /* ── Expense list ── */
+  .list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .count-badge {
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: .78rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+  #expenseList { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+  #expenseList::-webkit-scrollbar { width: 4px; }
+  #expenseList::-webkit-scrollbar-track { background: transparent; }
+  #expenseList::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .expense-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    transition: all .18s;
+    animation: slideIn .2s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .expense-item:hover { border-color: var(--primary); }
+  .expense-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+  .expense-info { flex: 1; min-width: 0; }
+  .expense-name { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .expense-meta { font-size: .76rem; color: var(--text-muted); margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .expense-amount { font-weight: 700; font-size: .98rem; white-space: nowrap; }
+  .del-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); padding: 4px;
+    border-radius: 6px; transition: all .18s;
+    flex-shrink: 0;
+  }
+  .del-btn:hover { color: var(--danger); background: rgba(239,68,68,.1); }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-state p { font-size: .9rem; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--success);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: .9rem;
+    font-weight: 600;
+    box-shadow: var(--shadow);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all .3s cubic-bezier(.34,1.56,.64,1);
+    z-index: 200;
+    pointer-events: none;
+    max-width: 300px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.error { background: var(--danger); }
+
+  /* ── Amount input group ── */
+  .input-group { position: relative; }
+  .input-group span {
+    position: absolute; left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted); font-size: .9rem;
+  }
+  .input-group input { padding-left: 32px; }
+
+  /* ── API Key Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    backdrop-filter: blur(4px);
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+  }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    transform: translateY(20px) scale(.97);
+    transition: transform .2s;
+  }
+  .modal-overlay.show .modal-card { transform: translateY(0) scale(1); }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .modal-title {
+    font-size: 1rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .modal-close {
+    background: none; border: none;
+    color: var(--text-muted); cursor: pointer;
+    padding: 4px; border-radius: 6px;
+    transition: all .18s;
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+  .modal-close:hover { color: var(--text); background: var(--surface2); }
+  .modal-desc {
+    font-size: .83rem;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .modal-desc a { color: var(--primary); text-decoration: none; }
+  .modal-desc a:hover { text-decoration: underline; }
+  .key-input-wrap { position: relative; }
+  .key-input-wrap input { padding-right: 44px; font-family: monospace; font-size: .82rem; }
+  .key-toggle {
+    position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none;
+    color: var(--text-muted); cursor: pointer;
+    padding: 4px; font-size: .85rem;
+  }
+  .key-status {
+    margin-top: 8px;
+    font-size: .78rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .key-status.set { color: var(--success); }
+  .key-status.unset { color: var(--text-muted); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .btn-modal-save {
+    flex: 1; padding: 10px;
+    border: none; border-radius: 8px;
+    background: var(--primary); color: #fff;
+    font-weight: 600; font-size: .9rem; cursor: pointer;
+    transition: all .18s;
+  }
+  .btn-modal-save:hover { background: var(--primary-hover); }
+  .btn-modal-cancel {
+    padding: 10px 16px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: transparent; color: var(--text-muted);
+    font-size: .9rem; cursor: pointer;
+    transition: all .18s;
+  }
+  .btn-modal-cancel:hover { color: var(--text); }
+  .btn-modal-del {
+    padding: 10px 14px;
+    border: 1px solid rgba(239,68,68,.4); border-radius: 8px;
+    background: transparent; color: var(--danger);
+    font-size: .9rem; cursor: pointer;
+    transition: all .18s;
+  }
+  .btn-modal-del:hover { background: rgba(239,68,68,.1); }
+
+  @media (max-width: 480px) {
+    .stats-bar { grid-template-columns: repeat(3,1fr); gap: 8px; }
+    .stat { padding: 10px 8px; }
+    .chart-wrap { flex-direction: column; align-items: flex-start; }
+    #pieCanvas { width: 140px !important; height: 140px !important; }
+    #toast { left: 16px; right: 16px; max-width: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💸 Quản Lý Chi Tiêu</h1>
+  <p>Theo dõi chi tiêu cá nhân thông minh</p>
+  <button class="settings-btn" onclick="openApiKeyModal()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M8.46 8.46a5 5 0 0 0 0 7.07"/></svg>
+    <span>Claude API Key</span>
+  </button>
+</header>
+
+<div class="layout">
+
+  <!-- ── LEFT: Form ── -->
+  <aside>
+    <div class="card">
+      <div class="card-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Thêm Chi Tiêu
+      </div>
+
+      <!-- ── SCAN BILL SECTION ── -->
+      <div class="scan-divider">
+        <span>📷 SCAN HÓA ĐƠN BẰNG AI</span>
+      </div>
+
+      <div class="scan-btns">
+        <button class="btn-scan btn-camera" onclick="triggerCamera()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Chụp ảnh
+        </button>
+        <button class="btn-scan btn-upload" onclick="triggerUpload()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Tải ảnh lên
+        </button>
+      </div>
+
+      <!-- Hidden file inputs -->
+      <input type="file" id="cameraInput" accept="image/*" capture="environment"
+             style="display:none" onchange="handleFileSelect(this.files[0])">
+      <input type="file" id="uploadInput" accept="image/*"
+             style="display:none" onchange="handleFileSelect(this.files[0])">
+
+      <!-- Image preview + loading overlay -->
+      <div class="preview-wrap" id="previewWrap">
+        <img id="previewImg" src="" alt="Bill preview">
+        <div class="scan-overlay" id="scanOverlay">
+          <div class="scan-line"></div>
+          <div class="spinner"></div>
+          <div class="scan-overlay-text">Claude đang đọc hóa đơn...</div>
+        </div>
+      </div>
+
+      <!-- Scan result -->
+      <div class="scan-result" id="scanResult">
+        <div class="scan-result-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          ĐÃ ĐỌC HÓA ĐƠN
+        </div>
+        <div class="scan-result-row">
+          <span class="lbl">Tên:</span>
+          <span class="val" id="srName">—</span>
+        </div>
+        <div class="scan-result-row">
+          <span class="lbl">Số tiền:</span>
+          <span class="val" id="srAmount">—</span>
+        </div>
+        <div class="scan-result-row">
+          <span class="lbl">Danh mục:</span>
+          <span class="val" id="srCat">—</span>
+        </div>
+        <button class="btn-use-result" onclick="applyResult()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          Dùng kết quả này
+        </button>
+        <button class="btn-clear-scan" onclick="clearScan()">Huỷ bỏ</button>
+      </div>
+
+      <div class="scan-divider" style="margin-top:18px">
+        <span>HOẶC NHẬP THỦ CÔNG</span>
+      </div>
+
+      <!-- ── MANUAL FORM ── -->
+      <div class="form-group">
+        <label>Tên khoản chi</label>
+        <input type="text" id="expName" placeholder="VD: Cà phê sáng..." maxlength="60">
+      </div>
+
+      <div class="form-group">
+        <label>Số tiền (VNĐ)</label>
+        <div class="input-group">
+          <span>₫</span>
+          <input type="number" id="expAmount" placeholder="0" min="0" step="1000">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Ngày chi tiêu</label>
+        <input type="date" id="expDate">
+      </div>
+
+      <div class="form-group">
+        <label>Danh mục</label>
+        <div class="cat-grid">
+          <button class="cat-btn active" data-cat="food">
+            <span class="cat-icon">🍜</span>Ăn uống
+          </button>
+          <button class="cat-btn" data-cat="transport">
+            <span class="cat-icon">🚗</span>Di chuyển
+          </button>
+          <button class="cat-btn" data-cat="shopping">
+            <span class="cat-icon">🛍️</span>Mua sắm
+          </button>
+          <button class="cat-btn" data-cat="entertainment">
+            <span class="cat-icon">🎮</span>Giải trí
+          </button>
+          <button class="cat-btn" data-cat="other">
+            <span class="cat-icon">📦</span>Khác
+          </button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="addBtn" onclick="addExpense()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Thêm Chi Tiêu
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── RIGHT: Dashboard ── -->
+  <main>
+
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="stat-value" id="statTotal">0 ₫</div>
+        <div class="stat-label">Tổng chi tiêu</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="statCount">0</div>
+        <div class="stat-label">Số giao dịch</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="statAvg">0 ₫</div>
+        <div class="stat-label">Trung bình</div>
+      </div>
+    </div>
+
+    <!-- Chart card -->
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+        Phân Tích Danh Mục
+      </div>
+      <div class="chart-wrap">
+        <canvas id="pieCanvas" width="160" height="160"></canvas>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+
+    <!-- Expense list card -->
+    <div class="card">
+      <div class="list-header">
+        <div class="card-title" style="margin-bottom:0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          Danh Sách Chi Tiêu
+        </div>
+        <span class="count-badge" id="countBadge">0 khoản</span>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-row" style="margin-top:12px">
+        <button class="filter-btn active" data-filter="all">Tất cả</button>
+        <button class="filter-btn" data-filter="today">Hôm nay</button>
+        <button class="filter-btn" data-filter="week">Tuần này</button>
+        <button class="filter-btn" data-filter="month">Tháng này</button>
+        <button class="filter-btn" data-filter="year">Năm nay</button>
+      </div>
+
+      <div id="expenseList"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── API Key Modal ── -->
+<div class="modal-overlay" id="apiKeyModal" onclick="handleModalClick(event)">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Cài đặt Claude API Key
+      </div>
+      <button class="modal-close" onclick="closeApiKeyModal()">✕</button>
+    </div>
+    <p class="modal-desc">
+      App dùng <strong>claude-opus-4-6</strong> để đọc hóa đơn.<br>
+      Lấy key miễn phí tại
+      <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>.
+      Key được lưu trong trình duyệt của bạn, không gửi đi đâu khác.
+    </p>
+    <div class="form-group">
+      <label>API Key</label>
+      <div class="key-input-wrap">
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-...">
+        <button class="key-toggle" onclick="toggleKeyVisibility()" title="Hiện/Ẩn">👁</button>
+      </div>
+      <div class="key-status" id="keyStatus"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-modal-save" onclick="saveApiKey()">Lưu</button>
+      <button class="btn-modal-cancel" onclick="closeApiKeyModal()">Huỷ</button>
+      <button class="btn-modal-del" onclick="deleteApiKey()" title="Xoá key">🗑</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── Data & Config ──────────────────────────────────────────────
+const CATS = {
+  food:          { label: 'Ăn uống',    icon: '🍜', color: '#f97316' },
+  transport:     { label: 'Di chuyển',  icon: '🚗', color: '#06b6d4' },
+  shopping:      { label: 'Mua sắm',    icon: '🛍️', color: '#ec4899' },
+  entertainment: { label: 'Giải trí',   icon: '🎮', color: '#a855f7' },
+  other:         { label: 'Khác',       icon: '📦', color: '#64748b' },
+};
+
+const API_KEY_LS  = 'chi_tieu_apikey';
+const DATA_LS     = 'chi_tieu_v2';
+const CLAUDE_URL  = 'https://api.anthropic.com/v1/messages';
+
+let expenses    = JSON.parse(localStorage.getItem(DATA_LS) || '[]');
+let selectedCat = 'food';
+let activeFilter = 'all';
+let scanData    = null; // holds last scan result
+
+// ── Init ──────────────────────────────────────────────────────
+document.getElementById('expDate').value = todayStr();
+
+// Category buttons
+document.querySelectorAll('.cat-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedCat = btn.dataset.cat;
+  });
+});
+
+// Filter buttons
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    render();
+  });
+});
+
+// ── Helpers ───────────────────────────────────────────────────
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function fmt(n) {
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'tr';
+  if (n >= 1_000)     return (n / 1_000).toFixed(0) + 'k';
+  return n.toLocaleString('vi');
+}
+
+function fmtFull(n) {
+  return n.toLocaleString('vi') + ' ₫';
+}
+
+function save() {
+  localStorage.setItem(DATA_LS, JSON.stringify(expenses));
+}
+
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = isError ? 'show error' : 'show';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.className = '', 2800);
+}
+
+function getWeekRange() {
+  const now = new Date();
+  const day = now.getDay() || 7;
+  const mon = new Date(now); mon.setDate(now.getDate() - day + 1); mon.setHours(0,0,0,0);
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6); sun.setHours(23,59,59,999);
+  return [mon, sun];
+}
+
+function filterExpenses() {
+  const today = todayStr();
+  const [wMon, wSun] = getWeekRange();
+  return expenses.filter(e => {
+    if (activeFilter === 'all')   return true;
+    const d = new Date(e.date + 'T00:00:00');
+    if (activeFilter === 'today') return e.date === today;
+    if (activeFilter === 'week')  return d >= wMon && d <= wSun;
+    if (activeFilter === 'month') return e.date.slice(0,7) === today.slice(0,7);
+    if (activeFilter === 'year')  return e.date.slice(0,4) === today.slice(0,4);
+    return true;
+  });
+}
+
+// ── Add expense ───────────────────────────────────────────────
+function addExpense() {
+  const name   = document.getElementById('expName').value.trim();
+  const amount = parseFloat(document.getElementById('expAmount').value);
+  const date   = document.getElementById('expDate').value;
+
+  if (!name)           { shake('expName');   return; }
+  if (!amount || amount <= 0) { shake('expAmount'); return; }
+  if (!date)           { shake('expDate');   return; }
+
+  expenses.unshift({ id: Date.now(), name, amount, category: selectedCat, date });
+  save();
+  render();
+  showToast('✓ Đã thêm "' + name + '"!');
+
+  document.getElementById('expName').value = '';
+  document.getElementById('expAmount').value = '';
+  document.getElementById('expDate').value = todayStr();
+  clearScan();
+}
+
+function shake(id) {
+  const el = document.getElementById(id);
+  el.style.borderColor = '#ef4444';
+  el.focus();
+  setTimeout(() => { el.style.borderColor = ''; }, 1200);
+}
+
+function deleteExpense(id) {
+  expenses = expenses.filter(e => e.id !== id);
+  save();
+  render();
+  showToast('🗑 Đã xoá khoản chi!');
+}
+
+// ── Render ────────────────────────────────────────────────────
+function render() {
+  const filtered = filterExpenses();
+  renderStats(filtered);
+  renderChart(filtered);
+  renderList(filtered);
+}
+
+function renderStats(filtered) {
+  const total = filtered.reduce((s, e) => s + e.amount, 0);
+  const count = filtered.length;
+  const avg   = count ? Math.round(total / count) : 0;
+  document.getElementById('statTotal').textContent = fmt(total) + ' ₫';
+  document.getElementById('statCount').textContent = count;
+  document.getElementById('statAvg').textContent   = fmt(avg) + ' ₫';
+  document.getElementById('countBadge').textContent = count + ' khoản';
+}
+
+function renderList(filtered) {
+  const list = document.getElementById('expenseList');
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <p>Chưa có khoản chi tiêu nào<br>trong khoảng thời gian này.</p>
+    </div>`;
+    return;
+  }
+  const sorted = [...filtered].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  list.innerHTML = sorted.map(e => {
+    const c = CATS[e.category] || CATS.other;
+    const d = new Date(e.date + 'T00:00:00');
+    const dateLabel = d.toLocaleDateString('vi-VN', { day:'2-digit', month:'2-digit', year:'numeric' });
+    return `<div class="expense-item">
+      <div class="expense-icon" style="background:${c.color}22;">${c.icon}</div>
+      <div class="expense-info">
+        <div class="expense-name">${escHtml(e.name)}</div>
+        <div class="expense-meta">
+          <span style="color:${c.color}">${c.label}</span>
+          <span>📅 ${dateLabel}</span>
+        </div>
+      </div>
+      <div class="expense-amount" style="color:${c.color}">${fmtFull(e.amount)}</div>
+      <button class="del-btn" onclick="deleteExpense(${e.id})" title="Xoá">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+      </button>
+    </div>`;
+  }).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Pie chart ─────────────────────────────────────────────────
+function renderChart(filtered) {
+  const canvas = document.getElementById('pieCanvas');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const totals = {};
+  filtered.forEach(e => { totals[e.category] = (totals[e.category] || 0) + e.amount; });
+  const grand = Object.values(totals).reduce((s, v) => s + v, 0);
+  const legend = document.getElementById('legend');
+
+  if (!grand) {
+    ctx.beginPath();
+    ctx.arc(W/2, H/2, W*0.43, 0, Math.PI*2);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = W*0.18;
+    ctx.stroke();
+    legend.innerHTML = '<div style="color:var(--text-muted);font-size:.85rem;padding:8px 0">Chưa có dữ liệu</div>';
+    return;
+  }
+
+  const entries = Object.entries(CATS)
+    .map(([key, meta]) => ({ key, meta, val: totals[key] || 0 }))
+    .filter(e => e.val > 0)
+    .sort((a, b) => b.val - a.val);
+
+  const cx = W/2, cy = H/2, r = W*0.43, hole = W*0.24;
+  let angle = -Math.PI/2;
+
+  entries.forEach(({ meta, val }) => {
+    const slice = (val / grand) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, angle, angle + slice);
+    ctx.closePath();
+    ctx.fillStyle = meta.color;
+    ctx.fill();
+    angle += slice;
+  });
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, hole, 0, Math.PI*2);
+  ctx.fillStyle = '#263148';
+  ctx.fill();
+
+  ctx.fillStyle = '#f1f5f9';
+  ctx.textAlign = 'center';
+  ctx.font = `bold ${W*0.13}px system-ui`;
+  ctx.fillText(fmt(grand), cx, cy - 4);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = `${W*0.085}px system-ui`;
+  ctx.fillText('₫', cx, cy + W*0.13);
+
+  legend.innerHTML = entries.map(({ meta, val }) => {
+    const pct = ((val / grand) * 100).toFixed(1);
+    return `<div class="legend-item">
+      <div class="legend-dot" style="background:${meta.color}"></div>
+      <span class="legend-name">${meta.icon} ${meta.label}</span>
+      <span class="legend-pct" style="color:${meta.color}">${pct}%</span>
+      <span class="legend-amt">${fmt(val)}₫</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Enter key support ─────────────────────────────────────────
+document.getElementById('expName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('expAmount').focus();
+});
+document.getElementById('expAmount').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addExpense();
+});
+
+// ════════════════════════════════════════════════════════════
+// ── SCAN BILL FEATURE ─────────────────────────────────────
+// ════════════════════════════════════════════════════════════
+
+function triggerCamera() {
+  document.getElementById('cameraInput').click();
+}
+
+function triggerUpload() {
+  document.getElementById('uploadInput').click();
+}
+
+function handleFileSelect(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    showToast('⚠️ Vui lòng chọn file ảnh', true); return;
+  }
+
+  const apiKey = localStorage.getItem(API_KEY_LS);
+  if (!apiKey) {
+    showToast('⚠️ Chưa có API key. Vui lòng cài đặt trước!', true);
+    openApiKeyModal();
+    return;
+  }
+
+  // Show preview immediately
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('previewImg').src = e.target.result;
+    document.getElementById('previewWrap').classList.add('show');
+    document.getElementById('scanResult').classList.remove('show');
+    scanData = null;
+  };
+  reader.readAsDataURL(file);
+
+  // Start scan
+  scanBill(file, apiKey);
+
+  // Reset input so same file can be re-selected
+  document.getElementById('cameraInput').value = '';
+  document.getElementById('uploadInput').value = '';
+}
+
+// Compress image to reduce API payload size
+function compressImage(file) {
+  return new Promise(resolve => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const MAX = 1024;
+      const ratio = Math.min(1, MAX / Math.max(img.width, img.height));
+      const w = Math.round(img.width * ratio);
+      const h = Math.round(img.height * ratio);
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      canvas.toBlob(blob => {
+        const fr = new FileReader();
+        fr.onload = ev => resolve({
+          data: ev.target.result.split(',')[1],
+          mediaType: 'image/jpeg'
+        });
+        fr.readAsDataURL(blob);
+      }, 'image/jpeg', 0.88);
+    };
+    img.src = url;
+  });
+}
+
+async function scanBill(file, apiKey) {
+  // Show loading overlay
+  document.getElementById('scanOverlay').classList.add('show');
+  document.getElementById('addBtn').disabled = true;
+
+  try {
+    const { data, mediaType } = await compressImage(file);
+
+    const response = await fetch(CLAUDE_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-4-6',
+        max_tokens: 512,
+        messages: [{
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: { type: 'base64', media_type: mediaType, data }
+            },
+            {
+              type: 'text',
+              text: `Đây là hóa đơn/receipt/bill. Hãy đọc và trích xuất thông tin, trả về JSON (chỉ JSON thuần, không markdown, không giải thích):
+{
+  "name": "tên ngắn gọn của món/dịch vụ chính (tối đa 50 ký tự, tiếng Việt nếu có thể)",
+  "amount": <tổng số tiền phải trả, chỉ số nguyên, đơn vị đồng VNĐ>,
+  "category": "<food|transport|shopping|entertainment|other>"
+}
+Hướng dẫn category: food=ăn uống/nhà hàng/cafe/đồ ăn, transport=taxi/xe/xăng/vé xe, shopping=quần áo/mua sắm/siêu thị, entertainment=game/phim/vui chơi, other=còn lại.
+Nếu tiền ngoại tệ (USD, EUR...) thì quy đổi sang VNĐ (1 USD ≈ 25000 VNĐ).
+Nếu không đọc được hóa đơn, trả về: {"error": "Không đọc được hóa đơn"}`
+            }
+          ]
+        }]
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      const msg = err.error?.message || `Lỗi HTTP ${response.status}`;
+      if (response.status === 401) throw new Error('API key không hợp lệ. Kiểm tra lại trong cài đặt.');
+      if (response.status === 429) throw new Error('Quá nhiều yêu cầu. Vui lòng thử lại sau.');
+      throw new Error(msg);
+    }
+
+    const apiData = await response.json();
+    const rawText = apiData.content?.[0]?.text || '';
+
+    // Extract JSON from response
+    const jsonMatch = rawText.match(/\{[\s\S]*?\}/);
+    if (!jsonMatch) throw new Error('Claude không trả về kết quả hợp lệ.');
+
+    const result = JSON.parse(jsonMatch[0]);
+
+    if (result.error) {
+      throw new Error(result.error);
+    }
+    if (!result.name || !result.amount) {
+      throw new Error('Không nhận diện được hóa đơn. Thử ảnh rõ hơn.');
+    }
+
+    // Validate & clamp
+    result.amount = Math.max(0, Math.round(Number(result.amount)));
+    result.category = CATS[result.category] ? result.category : 'other';
+
+    scanData = result;
+    showScanResult(result);
+
+  } catch (err) {
+    showToast('❌ ' + err.message, true);
+    document.getElementById('previewWrap').classList.remove('show');
+  } finally {
+    document.getElementById('scanOverlay').classList.remove('show');
+    document.getElementById('addBtn').disabled = false;
+  }
+}
+
+function showScanResult(result) {
+  const cat = CATS[result.category] || CATS.other;
+  document.getElementById('srName').textContent   = result.name;
+  document.getElementById('srAmount').textContent = fmtFull(result.amount);
+  document.getElementById('srCat').innerHTML =
+    `<span style="color:${cat.color}">${cat.icon} ${cat.label}</span>`;
+  document.getElementById('scanResult').classList.add('show');
+}
+
+function applyResult() {
+  if (!scanData) return;
+  // Fill form
+  document.getElementById('expName').value   = scanData.name;
+  document.getElementById('expAmount').value = scanData.amount;
+  // Set category
+  selectedCat = scanData.category;
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === selectedCat);
+  });
+  // Scroll to form fields
+  document.getElementById('expName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('expName').focus();
+  showToast('✅ Đã điền form từ hóa đơn!');
+}
+
+function clearScan() {
+  scanData = null;
+  document.getElementById('previewWrap').classList.remove('show');
+  document.getElementById('scanResult').classList.remove('show');
+  document.getElementById('previewImg').src = '';
+}
+
+// ════════════════════════════════════════════════════════════
+// ── API KEY MANAGEMENT ────────────────────────────────────
+// ════════════════════════════════════════════════════════════
+
+function openApiKeyModal() {
+  const modal = document.getElementById('apiKeyModal');
+  const input = document.getElementById('apiKeyInput');
+  const current = localStorage.getItem(API_KEY_LS) || '';
+  input.value = current;
+  input.type = 'password';
+  updateKeyStatus();
+  modal.classList.add('show');
+  setTimeout(() => input.focus(), 200);
+}
+
+function closeApiKeyModal() {
+  document.getElementById('apiKeyModal').classList.remove('show');
+}
+
+function handleModalClick(e) {
+  if (e.target === document.getElementById('apiKeyModal')) closeApiKeyModal();
+}
+
+function updateKeyStatus() {
+  const key = localStorage.getItem(API_KEY_LS);
+  const el = document.getElementById('keyStatus');
+  if (key) {
+    const masked = key.slice(0, 14) + '••••••••••••••••' + key.slice(-4);
+    el.className = 'key-status set';
+    el.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Đã lưu: ${masked}`;
+  } else {
+    el.className = 'key-status unset';
+    el.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Chưa có key`;
+  }
+}
+
+function saveApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val) { showToast('⚠️ Vui lòng nhập API key', true); return; }
+  if (!val.startsWith('sk-ant-')) {
+    showToast('⚠️ API key phải bắt đầu bằng sk-ant-', true); return;
+  }
+  localStorage.setItem(API_KEY_LS, val);
+  closeApiKeyModal();
+  showToast('✅ Đã lưu API key!');
+}
+
+function deleteApiKey() {
+  if (!confirm('Xoá API key khỏi trình duyệt?')) return;
+  localStorage.removeItem(API_KEY_LS);
+  document.getElementById('apiKeyInput').value = '';
+  updateKeyStatus();
+  showToast('🗑 Đã xoá API key');
+}
+
+function toggleKeyVisibility() {
+  const input = document.getElementById('apiKeyInput');
+  input.type = input.type === 'password' ? 'text' : 'password';
+}
+
+// Close modal on Escape
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeApiKeyModal();
+});
+
+// ── Bootstrap ─────────────────────────────────────────────────
+// Show API key setup modal on first run
+(function initApiKey() {
+  if (!localStorage.getItem(API_KEY_LS)) {
+    setTimeout(openApiKeyModal, 600);
+  }
+})();
+
+render();
+</script>
+</body>
+</html>
